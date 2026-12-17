@@ -18,9 +18,9 @@
   "selling_costs": 0,
   "duration_months": 8,
   "scenarios": {
-    "Optimistic":  {"resale_change": 0.05,  "renovation_change": -0.10, "duration_months": 6},
-    "Base":        {"resale_change": 0.00,  "renovation_change": 0.00,  "duration_months": 8},
-    "Pessimistic": {"resale_change": -0.10, "renovation_change": 0.20,  "duration_months": 12}
+    "Optimistic":  {"resale_change": 0.05,  "renovation_change": -0.10, "extra_months": -2},
+    "Base":        {"resale_change": 0.00,  "renovation_change": 0.00,  "extra_months": 0},
+    "Pessimistic": {"resale_change": -0.10, "renovation_change": 0.20,  "extra_months": 4}
   },
   "criteria": {
     "min_roi_pct": 15,

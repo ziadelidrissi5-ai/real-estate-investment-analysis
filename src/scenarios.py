@@ -15,11 +15,12 @@ def apply_scenario(deal, scenario, monthly_holding_cost):
     new_deal = deal.copy()
     new_deal["resale_price"] = deal["resale_price"] * (1 + scenario["resale_change"])
     new_deal["renovation_cost"] = deal["renovation_cost"] * (1 + scenario["renovation_change"])
-    new_deal["duration_months"] = scenario["duration_months"]
 
-    extra_months = scenario["duration_months"] - deal["duration_months"]
-    new_deal["additional_expenses"] = (
-        deal["additional_expenses"] + extra_months * monthly_holding_cost
+    # A project lasts at least one month and expenses cannot become negative
+    new_deal["duration_months"] = max(1, deal["duration_months"] + scenario["extra_months"])
+    month_difference = new_deal["duration_months"] - deal["duration_months"]
+    new_deal["additional_expenses"] = max(
+        0, deal["additional_expenses"] + month_difference * monthly_holding_cost
     )
     return new_deal
 
