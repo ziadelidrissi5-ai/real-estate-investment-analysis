@@ -73,7 +73,7 @@ Python 3, Pandas (tables), NumPy (numerical values), Matplotlib (charts), Stream
 ## 5. Project architecture
 
 ```
-real-estate-investment/
+real-estate-investment-analysis/
 ├── main.py                  Runs the full analysis and saves the charts
 ├── app.py                   Optional Streamlit interface
 ├── requirements.txt
@@ -115,8 +115,8 @@ The inputs are in the JSON file and the calculations are in `src/`, so the assum
 Python 3.11 or later is required.
 
 ```bash
-git clone <repository-url>
-cd <repository-folder>
+git clone https://github.com/ziadelidrissi5-ai/real-estate-investment-analysis.git
+cd real-estate-investment-analysis
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
