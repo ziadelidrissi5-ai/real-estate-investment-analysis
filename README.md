@@ -8,6 +8,8 @@ This academic project models one fictional transaction in France in Python. It c
 
 **Result:** the project earns €40,000 before tax on €280,000 invested, an ROI of 14.29%. It is profitable, but it misses the 15% minimum ROI, so the decision is **NO GO** under the chosen criteria.
 
+**Cryptography part:** the investor can then prove to a bank that the ROI reaches a minimum level **without revealing any figure**, using a zero-knowledge proof (PLONK with KZG commitments). See [section 10](#10-zero-knowledge-proof-of-the-roi).
+
 ### The five stages of a flip
 
 | Stage | What happens | Effect on the money |
@@ -25,6 +27,7 @@ This academic project models one fictional transaction in France in Python. It c
 - Compare an optimistic, a base and a pessimistic scenario.
 - Find which variable has the greatest impact on the profit.
 - Decide whether to invest, using explicit criteria.
+- Prove a minimum ROI to a third party without revealing the figures.
 
 ## 3. Case study assumptions
 
@@ -70,6 +73,8 @@ Sources: [BOFiP, purchases intended for resale (art. 1115 CGI)](https://bofip.im
 
 Python 3, Pandas (tables), NumPy (numerical values), Matplotlib (charts), Streamlit (optional interface), Pytest (tests), Git and GitHub.
 
+For the zero-knowledge proof: Circom (circuit), circomlib (Poseidon hash and comparisons), snarkjs (PLONK and KZG), Node.js.
+
 ## 5. Project architecture
 
 ```
@@ -85,8 +90,15 @@ real-estate-investment-analysis/
 │   ├── renovation.py        Renovation categories and contingency
 │   ├── scenarios.py         Scenario and sensitivity analysis
 │   └── decision.py          GO / NO GO decision
+├── zk/
+│   ├── roi_proof.circom     Circuit: the statement to prove
+│   ├── setup.sh             Compiles the circuit and creates the keys
+│   ├── commitment.js        Poseidon hash of the private figures
+│   ├── prove.py             Investor side
+│   └── verify.py            Bank side
 ├── tests/
-│   └── test_financial_model.py
+│   ├── test_financial_model.py
+│   └── test_zk_proof.py
 └── outputs/
     └── charts/
 ```
@@ -122,11 +134,20 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
+The zero-knowledge proof also needs Node.js 18 or later. The setup takes one to two minutes and is done once:
+
+```bash
+cd zk
+npm install
+bash setup.sh
+cd ..
+```
+
 ## 8. Execution
 
 ```bash
 python main.py            # full analysis and charts
-pytest                    # unit tests
+pytest                    # unit tests (proof tests are skipped without the zk setup)
 streamlit run app.py      # optional interface
 ```
 
@@ -188,7 +209,73 @@ The pessimistic scenario creates the greatest risk: the investor loses money. Co
 - **What happens if the resale price decreases?** Each 1% decrease costs €3,200. The profit disappears after a 12.5% decrease, at €280,000.
 - **Is it worth pursuing?** Not on these terms, but the project is close to the target. A 15% ROI requires a resale price of €322,000, or total costs about €1,740 lower at the same resale price. Negotiating the purchase price is the safest option, because the investor controls it better than the resale price. Even then, the project would remain sensitive to a fall in the market.
 
-## 10. Limitations
+## 10. Zero-knowledge proof of the ROI
+
+### The problem
+
+An investor asks a bank for money. The bank wants to know that the project is profitable enough. The investor does not want to reveal the purchase price, the cost of the works or the expected margin. A zero-knowledge proof solves this conflict: it convinces the bank that a statement is true and reveals nothing else.
+
+### The statement
+
+| | Content | Who knows it |
+|---|---|---|
+| Private | The six figures of the deal and a random number (salt) | The investor |
+| Public | The commitment *C* and the minimum ROI *m* | Everyone |
+
+The proof shows that the investor knows private figures such that:
+
+1. `C = Poseidon(figures, salt)`: they are the figures hidden in the commitment;
+2. `ROI ≥ m`.
+
+The **commitment** works like a sealed envelope: it hides the figures, but they cannot be changed afterwards. The salt prevents someone from guessing the figures by trying many values.
+
+A circuit has no division, so the ROI condition is rewritten with multiplications only:
+
+```
+(Resale − Selling − Investment) / Investment × 100 ≥ m
+100 × Resale ≥ 100 × Selling + (100 + m) × Investment
+```
+
+Each figure is also limited to 32 bits. Circuit numbers live in a finite field, where a negative number would look like a huge positive one.
+
+### How PLONK and KZG are used
+
+1. Circom turns the statement into constraints, and snarkjs converts them into 2,308 PLONK gates.
+2. The investor's values in these gates are represented by polynomials.
+3. KZG commits to each polynomial with a single elliptic curve point.
+4. The bank checks a few evaluations of the polynomials with a pairing equation, instead of checking every gate.
+
+The cryptography comes from existing libraries. This project writes only the circuit and the Python programs around it.
+
+### Demonstration
+
+```bash
+python -m zk.prove 10                 # investor: prints the commitment, creates the proof
+python -m zk.verify <commitment> 10   # bank: checks the proof
+```
+
+The base case has an ROI of 14.29%. These results were obtained by running the programs:
+
+| Test | Result |
+|---|---|
+| Prove an ROI of at least 10% | Proof created, accepted by the bank |
+| Prove an ROI of at least 15% | Impossible: the statement is false |
+| Present the 10% proof as an 11% proof | Rejected |
+| Use the proof with another commitment | Rejected |
+| Modify the proof file | Rejected |
+| Change the resale price after the commitment | Impossible to create the proof |
+| Resale price of €321,999 or €322,000 for a 15% ROI | Refused, then accepted: same limit as the Python model |
+
+The proof file is about 2 KB and takes about four seconds to create.
+
+### What the proof does not guarantee
+
+- **It proves the calculation, not the truth of the figures.** An investor could commit to false figures. A trusted third party must see the real documents, recalculate the commitment with `commitment.js` and certify it. The resale price remains a forecast in any case.
+- **The setup is a demonstration.** `setup.sh` creates the KZG parameters with a single participant. Whoever keeps the secret random value could create false proofs. A real project would use a public ceremony with many participants.
+- **The figures of this example are not secret**, since `data/property.json` is in the repository. In real use, this file, the salt and the figures would stay with the investor.
+- The proof is checked by a program, not on a blockchain. snarkjs can generate a verification contract for Ethereum, but this is outside the scope of the project.
+
+## 11. Limitations of the financial model
 
 - Taxes are explained but not calculated.
 - The purchase is assumed to be paid in cash: there are no loan interests, which would reduce the profit.
