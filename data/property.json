@@ -1,0 +1,30 @@
+{
+  "name": "Fictional house in France (illustrative values, not market data)",
+  "surface_m2": 100,
+  "acquisition_price": 220000,
+  "acquisition_costs": 17600,
+  "renovation": {
+    "Electrical work": 5500,
+    "Plumbing": 4500,
+    "Painting": 5000,
+    "Flooring": 6000,
+    "Kitchen and bathroom": 11000,
+    "Other renovations": 3000
+  },
+  "contingency_rate": 0.10,
+  "additional_expenses": 7400,
+  "monthly_holding_cost": 600,
+  "resale_price": 320000,
+  "selling_costs": 0,
+  "duration_months": 8,
+  "scenarios": {
+    "Optimistic":  {"resale_change": 0.05,  "renovation_change": -0.10, "duration_months": 6},
+    "Base":        {"resale_change": 0.00,  "renovation_change": 0.00,  "duration_months": 8},
+    "Pessimistic": {"resale_change": -0.10, "renovation_change": 0.20,  "duration_months": 12}
+  },
+  "criteria": {
+    "min_roi_pct": 15,
+    "min_profit": 20000,
+    "max_renovation_budget": 40000
+  }
+}
