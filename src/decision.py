@@ -10,7 +10,8 @@ def evaluate_deal(deal, criteria, contingency=0):
     applies to the planned works plus the contingency reserve, because the
     investor must be able to finance both.
     """
-    deal_roi = roi(deal)
+    # Rounding avoids rejecting a deal at exactly 15% because of float precision
+    deal_roi = round(roi(deal), 6)
     profit = net_profit_before_tax(deal)
     renovation = deal["renovation_cost"] + contingency
 
